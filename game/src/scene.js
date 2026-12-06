@@ -188,6 +188,75 @@ function paintRoom(ctx, state) {
   }
 }
 
+// A soft elliptical patch: a radial gradient drawn in a scaled frame, so
+// the falloff is elliptical with no hard edge. `mode` is the composite op.
+function softEllipse(ctx, cx, cy, rx, ry, rgb, alpha, mode = 'source-over') {
+  ctx.save();
+  ctx.globalCompositeOperation = mode;
+  ctx.translate(cx, cy);
+  ctx.scale(rx, ry);
+  const g = ctx.createRadialGradient(0, 0, 0.1, 0, 0, 1);
+  g.addColorStop(0, `rgba(${rgb},${alpha})`);
+  g.addColorStop(0.65, `rgba(${rgb},${alpha * 0.55})`);
+  g.addColorStop(1, `rgba(${rgb},0)`);
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.arc(0, 0, 1, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+
+// v5 lighting pass, part 1 — directional light falloff on the bare wall,
+// painted over paintRoom and under the window, props and characters, so the
+// large flat wall spans gain tonal depth with no new props or texture.
+// Warm pools are shaped from the room's two existing sources only: the
+// hanging lantern on the right wall (1068, 63) and the great window on the
+// left (its harbour light centred near 270, 195). Against them, a cool
+// falloff darkens toward the centre-bottom and the lower corners — away
+// from both sources — plus a gentle cool shade along the top centre.
+function paintWallLight(ctx) {
+  // Warm pool from the hanging lantern, with a smaller hotter core.
+  softEllipse(ctx, 1068, 84, 340, 264, '255,196,105', 0.16, 'screen');
+  softEllipse(ctx, 1068, 63, 156, 122, '255,216,142', 0.13, 'screen');
+  // Warm spill from the window, reaching right and down into the room.
+  softEllipse(ctx, 270, 195, 440, 302, '255,178,102', 0.12, 'screen');
+  softEllipse(ctx, 492, 262, 252, 208, '255,190,110', 0.06, 'screen');
+  // Cooler, darker falloff toward the centre-bottom and the bottom corners.
+  softEllipse(ctx, 640, 566, 540, 196, '13,17,35', 0.20);
+  softEllipse(ctx, 0, 548, 330, 180, '12,16,32', 0.10);
+  softEllipse(ctx, 1280, 548, 330, 180, '12,16,32', 0.10);
+  softEllipse(ctx, 770, 6, 300, 120, '14,18,36', 0.08);
+  const bottom = ctx.createLinearGradient(0, 360, 0, SCENE_BOTTOM);
+  bottom.addColorStop(0, 'rgba(17,21,39,0)');
+  bottom.addColorStop(1, 'rgba(17,21,39,0.15)');
+  ctx.fillStyle = bottom;
+  ctx.fillRect(0, 360, 1280, SCENE_BOTTOM - 360);
+}
+
+// v5 lighting pass, part 2 — figure-ground tempering, painted late in the
+// scene (over the window and props, under the characters and all UI): the
+// wall directly behind Wren's silhouette and behind each of the six hotspot
+// name chips is lowered a step in luminance with a cool, desaturated dark,
+// so the character and the chips sit forward of the wall a little more.
+// Chip centres match ui.js paintHotspotMarkers: chipY = hotspot.y - 30,
+// chip height 23, centred on the hotspot's horizontal centre.
+function paintFigureGround(ctx) {
+  // Behind Wren: she stands at x ~300 in every staged frame (silhouette
+  // roughly x 205–425 once her payoff arm is out, y ~265–545).
+  softEllipse(ctx, 312, 402, 122, 150, '25,29,47', 0.19);
+  // Behind the six chips: Great Lamp, Oil Can, Flowerpot, Lamp Gears,
+  // Rusty Hatch, Biscuit the Parrot.
+  const chips = [
+    [640, 47, 120, 30],
+    [989, 73, 88, 28],
+    [160, 263, 94, 28],
+    [640, 361, 106, 28],
+    [990, 443, 106, 28],
+    [1153, 177, 120, 30],
+  ];
+  for (const [x, y, rx, ry] of chips) {
+    softEllipse(ctx, x, y, rx, ry, '23,27,45', 0.15);
+  }
+}
+
 // The great round window: harbor inside, stone ring and cross mullions over it.
 function paintWindow(ctx, t) {
   ctx.save();
@@ -507,6 +576,7 @@ function paintForeground(ctx) {
 
 export function paintScene(ctx, state, t) {
   paintRoom(ctx, state);
+  paintWallLight(ctx);
   paintWindow(ctx, t);
   paintFlowerpot(ctx, state, t);
   paintShelfAndOilCan(ctx, state);
@@ -520,6 +590,7 @@ export function paintScene(ctx, state, t) {
   paintLamp(ctx, state, t);
   paintHatch(ctx, state);
   paintAtmosphere(ctx, state, t);
+  paintFigureGround(ctx);
   paintForeground(ctx);
 }
 
