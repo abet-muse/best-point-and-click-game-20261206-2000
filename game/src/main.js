@@ -42,15 +42,18 @@ function applyStagedState(mode) {
   state.inventory.push(ITEM_KEY, ITEM_OIL);
   state.selectedItem = null;
   if (mode === 'start') {
+    state.wrenPose = 'idle';
     state.talkedToBiscuit = true;
     state.dialogue = 'Dusk is falling and the great lamp is dark. Biscuit hid the brass key — the harbor needs its light back.';
     state.speaker = 'Wren';
   } else if (mode === 'talk') {
+    state.wrenPose = 'talk';
     state.talkedToBiscuit = true;
     state.biscuitChats = 1;
     state.dialogue = '“SQUAWK! Lamp’s dark, keeper! Brass key? Flowerpot! Flowerpot! I hid it where the orchid sleeps!”';
     state.speaker = 'Biscuit';
   } else if (mode === 'payoff') {
+    state.wrenPose = 'payoff';
     state.talkedToBiscuit = true;
     state.biscuitChats = 2;
     state.hatchOpen = true;
@@ -60,6 +63,7 @@ function applyStagedState(mode) {
     // A flash frozen mid-bloom at the staged render time (STAGED_T + 500).
     state.effects.push({ kind: 'flash', x: 990, y: 502, until: STAGED_T + 1700 });
   } else if (mode === 'victory') {
+    state.wrenPose = 'victory';
     state.talkedToBiscuit = true;
     state.biscuitChats = 4;
     state.hasKey = true;
