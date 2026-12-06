@@ -44,8 +44,8 @@ export function createGameState() {
     wrenPose: 'idle',
     // The staged screenshot mode ('start' | 'talk' | 'payoff' | 'victory')
     // when this state was built for a screenshot, else null. The colour
-    // grade, the cover-frame treatment and the camera all key off it; live
-    // play leaves it null and the grade maps to game progress instead.
+    // grade and the cover-frame treatment key off it; live play leaves it
+    // null and the grade maps to game progress instead.
     shotMode: null,
   };
 }

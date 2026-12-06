@@ -3,6 +3,9 @@
 // game at four story moments for its maker's screenshots. In a staged state
 // the inventory is pre-populated with both items, as the bounty allows, so
 // every screenshot shows the complete game at once.
+// Module map: state = puzzle flags and inventory; hotspots = chain rules,
+// NPC memory and hint lines; scene = the painted room and its colour grades;
+// characters = Wren and Biscuit; ui = markers, dialogue, inventory, scorecard.
 
 import { createGameState, elapsedMs, formatClock, ITEM_KEY, ITEM_OIL } from './state.js';
 import { paintScene, paintGrade, paintGrain } from './scene.js';
@@ -45,13 +48,13 @@ function applyStagedState(mode) {
   if (mode === 'start') {
     state.wrenPose = 'idle';
     state.talkedToBiscuit = true;
-    state.dialogue = 'Dusk is falling and the great lamp is dark. Biscuit hid the brass key — the harbor needs its light back.';
+    state.dialogue = 'Dusk falls, the great lamp is dark — and Biscuit hid the brass key. Light the beacon!';
     state.speaker = 'Wren';
   } else if (mode === 'talk') {
     state.wrenPose = 'talk';
     state.talkedToBiscuit = true;
     state.biscuitChats = 1;
-    state.dialogue = '“SQUAWK! Lamp’s dark, keeper! Brass key? Flowerpot! Flowerpot! I hid it where the orchid sleeps!”';
+    state.dialogue = '“SQUAWK! Lamp’s dark, keeper! Brass key? Flowerpot! I hid it right under the orchid!”';
     state.speaker = 'Biscuit';
   } else if (mode === 'payoff') {
     state.wrenPose = 'payoff';
@@ -59,7 +62,7 @@ function applyStagedState(mode) {
     state.biscuitChats = 2;
     state.hatchOpen = true;
     state.selectedItem = ITEM_KEY;
-    state.dialogue = 'The rusted latch gives way. The hatch creaks open on the lamp-room stores below!';
+    state.dialogue = 'The rusted latch gives way. Below: spare wicks, lamp oil — and the way to light her!';
     state.speaker = 'Wren';
     // A flash frozen mid-bloom at the staged render time (STAGED_T + 500).
     state.effects.push({ kind: 'flash', x: 990, y: 502, until: STAGED_T + 1700 });
@@ -73,7 +76,7 @@ function applyStagedState(mode) {
     state.gearsOiled = true;
     state.beaconLit = true;
     state.finishedMs = 161000;
-    state.dialogue = 'The wick catches — the great lamp blazes to life and throws its beam across the harbor!';
+    state.dialogue = 'The wick catches — the great lamp blazes to life, and every boat can find its way home!';
     state.speaker = 'Wren';
   }
 }
@@ -142,27 +145,18 @@ function frame(now) {
     if (Math.abs(dx) > 1) state.wrenX += dx * 0.08;
     else state.wrenX = state.wrenTargetX;
   }
-  // Camera variety for the staged talk/payoff frames only: the whole
-  // picture — scene, characters, grade, grain, hotspot outlines and chips,
-  // speech bubble and effects — is scaled together by 1.04 about the scene
-  // centre, so every marker stays registered with its prop. The dialogue
-  // bar, inventory and victory panel are painted unscaled afterwards.
-  const useCamera = staged && (shotMode === 'talk' || shotMode === 'payoff');
-  if (useCamera) {
-    ctx.save();
-    ctx.translate(640, 274);
-    ctx.scale(1.04, 1.04);
-    ctx.translate(-640, -274);
-  }
+  // Every frame — live or staged — is painted at the identical 1.00x
+  // framing, so markers and props register exactly as the player sees them.
+  // Paint order: scene, then the grain pass over the scene only, then the
+  // characters (kept crisp, above the grain), the colour grade, and all UI.
   paintScene(ctx, state, t);
+  paintGrain(ctx);
   paintWren(ctx, state.wrenX, t, state);
   paintBiscuit(ctx, t, state);
   paintGrade(ctx, state);
-  paintGrain(ctx);
   paintHotspotMarkers(ctx, state, HOTSPOTS, hoveredHotspot, t);
   paintSpeechBubble(ctx, state, t);
   paintEffects(ctx, state, staged ? STAGED_T + 500 : now);
-  if (useCamera) ctx.restore();
   paintDialogueBar(ctx, state);
   paintInventory(ctx, state, hoveredSlot);
   paintVictoryPanel(ctx, state, formatClock(elapsedMs(state, now)));

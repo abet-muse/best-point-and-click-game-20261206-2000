@@ -1,6 +1,11 @@
 // ui.js — everything drawn over the scene: the glowing hotspot markers with
 // their name chips, Biscuit's speech bubble, the dialogue bar, the inventory
 // strip, one-shot sparkle effects, and the victory panel with Play Again.
+//
+// Architecture: pure painters plus the two hit-test helpers the input code
+// shares with the painters — inventoryItemAt()/inventorySlotRect() for the
+// strip and playAgainRect() for the scorecard button — so what is drawn is
+// exactly what can be clicked. Nothing here mutates puzzle state.
 
 import { ITEM_DEFS, ITEM_KEY, ITEM_OIL, formatClock, puzzlesSolved } from './state.js';
 import { SCENE_BOTTOM } from './scene.js';

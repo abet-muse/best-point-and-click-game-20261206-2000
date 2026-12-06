@@ -3,6 +3,11 @@
 // gears, the shelf, the flowerpot, the rusty floor hatch. Characters live in
 // characters.js; the furniture that is also a prop (the oil can) is painted
 // here so it can vanish from the shelf once Wren pockets it.
+//
+// Architecture: paintScene() paints back to front (room, window and harbor,
+// props, gears, lamp, hatch, atmosphere, foreground). paintGrain() textures
+// the scene only and runs before any character or UI is drawn; paintGrade()
+// lays the per-beat colour washes over scene and characters, under the UI.
 
 export const SCENE_BOTTOM = 548; // the dialogue bar begins here
 export const FLOOR_Y = 470;      // where the floorboards begin
@@ -518,10 +523,11 @@ export function paintScene(ctx, state, t) {
   paintForeground(ctx);
 }
 
-// ---- the v3 colour script and grain pass ---------------------------------
-// paintGrade and paintGrain are called by main.js after the scene and the
-// characters, before any UI, so the dialogue bar, inventory and hotspot
-// chips always stay crisp and ungraded on top of the picture.
+// ---- the colour script and grain pass ------------------------------------
+// paintGrain is called by main.js immediately after the scene, before the
+// characters, so Wren, Biscuit and every prop drawn later stay crisp;
+// paintGrade runs after the characters but before any UI, so the dialogue
+// bar, inventory and hotspot chips always stay ungraded on top.
 
 // One flat wash over the scene area in a composite mode.
 function gradeWash(ctx, mode, color, alpha) {
@@ -612,7 +618,7 @@ function makeGrainTile() {
 export function paintGrain(ctx) {
   if (!grainTile) grainTile = makeGrainTile();
   ctx.save();
-  ctx.globalAlpha = 0.05;
+  ctx.globalAlpha = 0.035;
   ctx.globalCompositeOperation = 'overlay';
   ctx.fillStyle = ctx.createPattern(grainTile, 'repeat');
   ctx.fillRect(0, 0, 1280, SCENE_BOTTOM);

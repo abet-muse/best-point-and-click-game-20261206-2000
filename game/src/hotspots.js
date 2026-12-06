@@ -43,7 +43,7 @@ function talkToBiscuit(state) {
   state.biscuitChats += 1;
   if (!state.talkedToBiscuit) {
     state.talkedToBiscuit = true;
-    say(state, 'Biscuit', '“SQUAWK! Lamp’s dark, keeper! Brass key? Flowerpot! Flowerpot! I hid it where the orchid sleeps!”');
+    say(state, 'Biscuit', '“SQUAWK! Lamp’s dark, keeper! Brass key? Flowerpot! I hid it right under the orchid!”');
   } else if (!state.hasKey) {
     say(state, 'Biscuit', '“Flowerpot, Wren! Under the orchid leaves! I counted the petals twice — the key is still there!”');
   } else if (!state.hatchOpen) {

@@ -2,6 +2,11 @@
 // Wren, the young apprentice keeper: big, warm and expressive, standing on the
 // left third and facing inward toward the lamp. Biscuit, a scarlet parrot on
 // his perch, who bobs, blinks and remembers what Wren has done.
+//
+// Architecture: pure painters — paintWren() and paintBiscuit() read state
+// (pose, speaker, puzzle flags) and draw only; they never mutate the story.
+// Wren's pose comes from state.wrenPose; Biscuit's beats (talking flutter,
+// hatch-open alert, beacon-lit celebration) key off the same flags.
 
 function roundRect(ctx, x, y, w, h, r) {
   ctx.beginPath();
