@@ -17,10 +17,16 @@ function roundRect(ctx, x, y, w, h, r) {
 // right, into the room: her gaze, nose and lantern all lead toward the lamp.
 export function paintWren(ctx, x, t, state) {
   const bob = Math.sin(t / 620) * 2;
-  const cx = x;
+  // Pose from state, with a flag-derived fallback so any frame is distinct:
+  // victory > payoff (hatch/gears just worked) > talk (Biscuit speaking) > idle.
+  const pose = state.wrenPose
+    || (state.beaconLit ? 'victory' : state.speaker === 'Biscuit' ? 'talk' : 'idle');
+  const lean = pose === 'payoff' ? 14 : pose === 'talk' ? 5 : 0;
+  const cx = x + lean;
   const ground = 520;
   ctx.save();
   ctx.translate(0, bob * 0.3);
+  if (pose === 'payoff') { ctx.translate(0, 3); }
 
   // Soft shadow under her boots.
   ctx.fillStyle = 'rgba(0,0,0,0.35)';
@@ -45,6 +51,11 @@ export function paintWren(ctx, x, t, state) {
   ctx.lineTo(cx + 52, ground - 58);
   ctx.lineTo(cx - 48, ground - 58);
   ctx.closePath(); ctx.fill();
+  // Warm rim highlight down the coat's room-facing edge (dusk / lamp side).
+  ctx.strokeStyle = 'rgba(255,214,130,0.75)'; ctx.lineWidth = 3.4;
+  ctx.beginPath(); ctx.moveTo(cx + 38, ground - 194); ctx.lineTo(cx + 51, ground - 60); ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,236,180,0.35)'; ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.moveTo(cx + 34, ground - 190); ctx.lineTo(cx + 46, ground - 66); ctx.stroke();
   ctx.fillStyle = '#7a4a1f';
   ctx.fillRect(cx - 42, ground - 128, 90, 12);
   ctx.fillStyle = '#ffd76e';
@@ -56,25 +67,54 @@ export function paintWren(ctx, x, t, state) {
   ctx.strokeStyle = 'rgba(93,52,16,0.7)'; ctx.lineWidth = 2;
   ctx.strokeRect(cx - 34, ground - 104, 22, 18);
 
-  // Arms: the near arm hangs warm and loose; the far arm holds her lantern.
+  // Arms, by pose: idle = both loose (far arm holds the lantern); talk = near
+  // hand lifted a little, listening; payoff = near arm stretched forward
+  // toward the hatch, brass key in hand; victory = near arm raised in cheer.
   ctx.strokeStyle = '#cf6f24'; ctx.lineWidth = 17; ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.moveTo(cx + 34, ground - 186); ctx.quadraticCurveTo(cx + 62, ground - 150, cx + 56, ground - 112); ctx.stroke();
+  if (pose === 'victory') {
+    ctx.beginPath(); ctx.moveTo(cx + 34, ground - 186); ctx.quadraticCurveTo(cx + 66, ground - 196, cx + 72, ground - 246); ctx.stroke();
+  } else if (pose === 'payoff') {
+    ctx.beginPath(); ctx.moveTo(cx + 34, ground - 186); ctx.quadraticCurveTo(cx + 78, ground - 168, cx + 104, ground - 138); ctx.stroke();
+  } else if (pose === 'talk') {
+    ctx.beginPath(); ctx.moveTo(cx + 34, ground - 186); ctx.quadraticCurveTo(cx + 64, ground - 158, cx + 60, ground - 128); ctx.stroke();
+  } else {
+    ctx.beginPath(); ctx.moveTo(cx + 34, ground - 186); ctx.quadraticCurveTo(cx + 62, ground - 150, cx + 56, ground - 112); ctx.stroke();
+  }
   ctx.beginPath(); ctx.moveTo(cx - 32, ground - 186); ctx.quadraticCurveTo(cx - 54, ground - 152, cx - 44, ground - 118); ctx.stroke();
   ctx.strokeStyle = '#f2b183'; ctx.lineWidth = 11;
-  ctx.beginPath(); ctx.moveTo(cx + 56, ground - 112); ctx.lineTo(cx + 58, ground - 100); ctx.stroke();
+  if (pose === 'victory') {
+    ctx.beginPath(); ctx.moveTo(cx + 72, ground - 246); ctx.lineTo(cx + 74, ground - 258); ctx.stroke();
+  } else if (pose === 'payoff') {
+    ctx.beginPath(); ctx.moveTo(cx + 104, ground - 138); ctx.lineTo(cx + 114, ground - 132); ctx.stroke();
+    // The brass key, held out toward the hatch.
+    ctx.strokeStyle = '#e8b64c'; ctx.lineWidth = 4.4;
+    ctx.beginPath(); ctx.arc(cx + 122, ground - 128, 7, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx + 127, ground - 123); ctx.lineTo(cx + 140, ground - 110); ctx.stroke();
+    ctx.lineWidth = 3.4;
+    ctx.beginPath(); ctx.moveTo(cx + 135, ground - 115); ctx.lineTo(cx + 141, ground - 121); ctx.stroke();
+    ctx.strokeStyle = '#f2b183'; ctx.lineWidth = 11;
+  } else if (pose === 'talk') {
+    ctx.beginPath(); ctx.moveTo(cx + 60, ground - 128); ctx.lineTo(cx + 62, ground - 116); ctx.stroke();
+  } else {
+    ctx.beginPath(); ctx.moveTo(cx + 56, ground - 112); ctx.lineTo(cx + 58, ground - 100); ctx.stroke();
+  }
   ctx.beginPath(); ctx.moveTo(cx - 44, ground - 118); ctx.lineTo(cx - 42, ground - 106); ctx.stroke();
   ctx.lineCap = 'butt';
 
   // The hand lantern, lit with a small warm flame even before the great lamp.
+  // It rides whichever hand is free: the near hand in idle/talk, the far hand
+  // when the near hand is raised (victory) or stretched out with the key.
+  const lx = (pose === 'victory' || pose === 'payoff') ? cx - 42 : cx + 58;
+  const ly = (pose === 'victory' || pose === 'payoff') ? ground - 106 : ground - 100;
   ctx.strokeStyle = '#2e2a26'; ctx.lineWidth = 3;
-  ctx.beginPath(); ctx.moveTo(cx + 58, ground - 100); ctx.lineTo(cx + 58, ground - 88); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(lx, ly + 12); ctx.stroke();
   ctx.fillStyle = '#3a3f52';
-  roundRect(ctx, cx + 44, ground - 88, 28, 36, 4); ctx.fill();
-  const flame = ctx.createRadialGradient(cx + 58, ground - 70, 2, cx + 58, ground - 70, 15);
+  roundRect(ctx, lx - 14, ly + 12, 28, 36, 4); ctx.fill();
+  const flame = ctx.createRadialGradient(lx, ly + 30, 2, lx, ly + 30, 15);
   flame.addColorStop(0, '#fff3c4');
   flame.addColorStop(1, 'rgba(240,154,62,0.15)');
   ctx.fillStyle = flame;
-  ctx.beginPath(); ctx.arc(cx + 58, ground - 70, 14, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(lx, ly + 30, 14, 0, Math.PI * 2); ctx.fill();
 
   // Her crimson scarf, trailing a little toward the room.
   ctx.fillStyle = '#c23b4e';
@@ -91,8 +131,14 @@ export function paintWren(ctx, x, t, state) {
   ctx.quadraticCurveTo(cx - 30, ground - 176, cx - 14, ground - 184);
   ctx.closePath(); ctx.fill();
 
-  // Head: warm skin, big eyes looking into the room, a hopeful smile.
-  const hy = ground - 232 + bob;
+  // Head: warm skin, big eyes looking into the room. The head itself carries
+  // the pose: talk tilts it curiously toward Biscuit, payoff dips it forward
+  // with the lean, victory lifts it, idle holds it level and attentive.
+  const hy = ground - 232 + bob - (pose === 'victory' ? 4 : 0);
+  ctx.save();
+  ctx.translate(cx + 2, ground - 204);
+  ctx.rotate(pose === 'talk' ? 0.24 : pose === 'payoff' ? 0.10 : pose === 'victory' ? -0.06 : 0);
+  ctx.translate(-(cx + 2), -(ground - 204));
   ctx.fillStyle = '#8a4a2b';
   ctx.beginPath(); ctx.arc(cx + 2, hy - 14, 34, 0, Math.PI * 2); ctx.fill(); // hair mass
   ctx.fillStyle = '#f2b183';
@@ -119,11 +165,25 @@ export function paintWren(ctx, x, t, state) {
   ctx.beginPath(); ctx.moveTo(cx + 3, hy - 9); ctx.quadraticCurveTo(cx + 8, hy - 12, cx + 13, hy - 9); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(cx + 19, hy - 9); ctx.quadraticCurveTo(cx + 24, hy - 12, cx + 29, hy - 9); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(cx + 30, hy + 4); ctx.quadraticCurveTo(cx + 34, hy + 8, cx + 30, hy + 11); ctx.stroke();
-  ctx.strokeStyle = '#a34a28';
-  ctx.beginPath(); ctx.arc(cx + 16, hy + 10, 8, 0.15 * Math.PI, 0.8 * Math.PI); ctx.stroke();
+  if (pose === 'victory') {
+    // Open-mouth wonder: a small dark oval with a warm lower lip.
+    ctx.fillStyle = '#7a2f22';
+    ctx.beginPath(); ctx.ellipse(cx + 17, hy + 13, 5.6, 7.4, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#c96a52';
+    ctx.beginPath(); ctx.ellipse(cx + 17, hy + 17, 4.2, 2.8, 0, 0, Math.PI * 2); ctx.fill();
+  } else if (pose === 'talk') {
+    // A slightly wider, curious smile.
+    ctx.strokeStyle = '#a34a28';
+    ctx.beginPath(); ctx.arc(cx + 16, hy + 8, 9.6, 0.12 * Math.PI, 0.86 * Math.PI); ctx.stroke();
+  } else {
+    ctx.strokeStyle = '#a34a28';
+    ctx.beginPath(); ctx.arc(cx + 16, hy + 10, 8, 0.15 * Math.PI, 0.8 * Math.PI); ctx.stroke();
+  }
   ctx.fillStyle = 'rgba(230,110,90,0.4)';
   ctx.beginPath(); ctx.ellipse(cx - 8, hy + 10, 6, 3.6, 0, 0, Math.PI * 2); ctx.fill();
   ctx.beginPath(); ctx.ellipse(cx + 30, hy + 13, 5, 3, 0, 0, Math.PI * 2); ctx.fill();
+
+  ctx.restore(); // head tilt
 
   // A brass keeper's badge on her chest.
   ctx.fillStyle = '#ffd76e';
@@ -140,7 +200,14 @@ export function paintBiscuit(ctx, t, state) {
   const perchX = 1152;
   const perchY = 330;
   const bob = Math.sin(t / 480) * 3;
+  const talking = state.speaker === 'Biscuit';
+  // Wing flutter while he talks: a fast small rotation, frozen mid-flutter
+  // at the staged render time.
+  const flutter = talking ? Math.sin(t / 110) * 0.22 - 0.08 : 0;
 
+  // Soft contact shadow pooling under the stand.
+  ctx.fillStyle = 'rgba(0,0,0,0.32)';
+  ctx.beginPath(); ctx.ellipse(perchX, 526, 62, 9, 0, 0, Math.PI * 2); ctx.fill();
   // The stand: a post, a crossbar perch, a little feed cup.
   ctx.fillStyle = '#4a3b2e';
   ctx.fillRect(perchX - 6, perchY, 12, 190);
@@ -164,12 +231,18 @@ export function paintBiscuit(ctx, t, state) {
   body.addColorStop(1, '#b02a30');
   ctx.fillStyle = body;
   ctx.beginPath(); ctx.ellipse(0, 6, 27, 40, 0, 0, Math.PI * 2); ctx.fill();
-  // Wing: deep blue with a yellow shoulder flash.
+  // Wing: deep blue with a yellow shoulder flash; it flutters while he talks.
+  ctx.save();
+  ctx.translate(-2, -14); ctx.rotate(0.25 + flutter); ctx.translate(2, 14);
   ctx.fillStyle = '#27548f';
-  ctx.beginPath(); ctx.ellipse(-8, 12, 15, 27, 0.25, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(-8, 12, 15, 27, 0, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = '#f6c945';
-  ctx.beginPath(); ctx.ellipse(-14, -8, 8, 12, 0.25, 0, Math.PI * 2); ctx.fill();
-  // Head and crest.
+  ctx.beginPath(); ctx.ellipse(-14, -8, 8, 12, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+  // Head and crest: in the dialogue state his head tilts, bright and pleased
+  // with himself; otherwise it sits level.
+  ctx.save();
+  ctx.translate(6, -30); ctx.rotate(talking ? -0.27 : 0); ctx.translate(-6, 30);
   ctx.fillStyle = '#e2483d';
   ctx.beginPath(); ctx.arc(6, -38, 21, 0, Math.PI * 2); ctx.fill();
   ctx.strokeStyle = '#e2483d'; ctx.lineWidth = 5; ctx.lineCap = 'round';
@@ -193,6 +266,7 @@ export function paintBiscuit(ctx, t, state) {
   ctx.fillStyle = '#d99a2b';
   ctx.beginPath();
   ctx.moveTo(21, -25); ctx.quadraticCurveTo(30, -22, 27, -15); ctx.quadraticCurveTo(22, -17, 20, -20); ctx.closePath(); ctx.fill();
+  ctx.restore(); // head tilt
   // Feet gripping the perch.
   ctx.strokeStyle = '#8a6d3b'; ctx.lineWidth = 4;
   ctx.beginPath(); ctx.moveTo(-8, 44); ctx.lineTo(-8, 56); ctx.moveTo(10, 44); ctx.lineTo(10, 56); ctx.stroke();
