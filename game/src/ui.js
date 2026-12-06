@@ -113,20 +113,36 @@ export function paintHotspotMarkers(ctx, state, hotspots, hoveredId, t) {
 }
 
 // Biscuit's speech bubble, shown while his line is the current dialogue.
+// Anchored on the empty right wall BELOW the shelf and LEFT of Biscuit's
+// hotspot (x 790–1058, y 208–272): it covers no hotspot outline and no
+// name chip — in particular not the Oil Can hotspot (946–1032, 92–158) or
+// its chip (y 62–85) above the shelf. Its tail reaches toward Biscuit's
+// beak but stops short of his hotspot's left edge (x 1092).
 export function paintSpeechBubble(ctx, state, t) {
   if (state.speaker !== 'Biscuit') return;
   const bob = Math.sin(t / 480) * 3;
-  const bx = 872, by = 96 + bob * 0.4, bw = 268, bh = 64;
-  ctx.fillStyle = 'rgba(252,248,238,0.96)';
+  const bx = 790, by = 208 + bob * 0.4, bw = 268, bh = 64;
+  ctx.save();
+  ctx.shadowColor = 'rgba(0,0,0,0.38)';
+  ctx.shadowBlur = 12;
+  ctx.shadowOffsetY = 4;
+  ctx.fillStyle = 'rgba(252,248,238,0.97)';
   roundRect(ctx, bx, by, bw, bh, 14); ctx.fill();
+  ctx.restore();
   ctx.strokeStyle = '#8a2f35'; ctx.lineWidth = 2;
   roundRect(ctx, bx, by, bw, bh, 14); ctx.stroke();
+  // The tail: a slim wedge from the bubble's right edge toward the beak,
+  // tip at x 1086 — six pixels clear of the parrot hotspot outline.
   ctx.beginPath();
-  ctx.moveTo(bx + bw - 42, by + bh - 2);
-  ctx.lineTo(bx + bw - 16, by + bh + 16);
-  ctx.lineTo(bx + bw - 66, by + bh - 2);
+  ctx.moveTo(bx + bw - 2, by + 22);
+  ctx.lineTo(bx + bw + 28, by + 30);
+  ctx.lineTo(bx + bw - 2, by + 44);
   ctx.closePath();
-  ctx.fillStyle = 'rgba(252,248,238,0.96)'; ctx.fill();
+  ctx.fillStyle = 'rgba(252,248,238,0.97)'; ctx.fill();
+  ctx.strokeStyle = '#8a2f35'; ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo(bx + bw - 2, by + 22); ctx.lineTo(bx + bw + 28, by + 30); ctx.lineTo(bx + bw - 2, by + 44);
+  ctx.stroke();
   ctx.fillStyle = '#5d1f26';
   ctx.font = '700 17px Georgia, serif';
   ctx.fillText('SQUAWK! The brass key?', bx + 16, by + 27);
