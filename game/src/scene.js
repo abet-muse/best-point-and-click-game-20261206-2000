@@ -89,7 +89,10 @@ function paintBoat(ctx, x, y, s) {
 }
 
 // The room's shell: cool slate walls, timber beams, floorboards, a rug.
-function paintRoom(ctx) {
+// On the cover frame (the staged start shot) the secondary wall dressing
+// is painted quieter, so Wren separates from the wall behind her.
+function paintRoom(ctx, state) {
+  const cover = state && state.shotMode === 'start';
   const wall = ctx.createLinearGradient(0, 0, 0, SCENE_BOTTOM);
   wall.addColorStop(0, '#39435c');
   wall.addColorStop(0.7, '#2c3247');
@@ -108,16 +111,16 @@ function paintRoom(ctx) {
 
   // Low-contrast wall dressing: faint masonry seams and wood panel lines
   // that give the dark wall grain without competing with the hotspots.
-  ctx.strokeStyle = 'rgba(255,255,255,0.045)'; ctx.lineWidth = 1.4;
+  ctx.strokeStyle = cover ? 'rgba(255,255,255,0.02)' : 'rgba(255,255,255,0.045)'; ctx.lineWidth = 1.4;
   for (const y of [92, 168, 244, 320, 396]) {
     ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(516, y); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(534, y); ctx.lineTo(1232, y); ctx.stroke();
   }
-  ctx.strokeStyle = 'rgba(0,0,0,0.13)';
+  ctx.strokeStyle = cover ? 'rgba(0,0,0,0.06)' : 'rgba(0,0,0,0.13)';
   for (const x of [176, 352, 660, 880, 1100]) {
     ctx.beginPath(); ctx.moveTo(x, 20); ctx.lineTo(x, 452); ctx.stroke();
   }
-  ctx.strokeStyle = 'rgba(255,255,255,0.03)';
+  ctx.strokeStyle = cover ? 'rgba(255,255,255,0.012)' : 'rgba(255,255,255,0.03)';
   for (const x of [178, 354, 662, 882, 1102]) {
     ctx.beginPath(); ctx.moveTo(x, 20); ctx.lineTo(x, 452); ctx.stroke();
   }
@@ -170,6 +173,14 @@ function paintRoom(ctx) {
   ctx.strokeStyle = 'rgba(107,83,34,0.85)'; ctx.lineWidth = 5;
   ctx.beginPath(); ctx.ellipse(786, 516, 17, 8, 0, 0, Math.PI * 2); ctx.stroke();
   ctx.beginPath(); ctx.ellipse(786, 516, 9, 4.4, 0, 0, Math.PI * 2); ctx.stroke();
+
+  // Cover frame only: a flat wall-colour wash knocks the chart and the
+  // rope coil back a step, so the eye lands on Wren and the lamp first.
+  if (cover) {
+    ctx.fillStyle = 'rgba(47,55,76,0.26)';
+    roundRect(ctx, 800, 42, 150, 104, 4); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(786, 516, 19, 10, 0, 0, Math.PI * 2); ctx.fill();
+  }
 }
 
 // The great round window: harbor inside, stone ring and cross mullions over it.
@@ -379,6 +390,20 @@ function paintLamp(ctx, state, t) {
   ctx.strokeStyle = '#6d5626'; ctx.lineWidth = 5;
   ctx.beginPath(); ctx.arc(640, 196, 74, 0, Math.PI * 2); ctx.stroke();
 
+  // Cover frame only: one moth close to the lens carries a soft warm glow,
+  // a quiet focal link between Wren's gaze and the Great Lamp she must light.
+  if (state.shotMode === 'start') {
+    const cueGlow = ctx.createRadialGradient(758, 128, 2, 758, 128, 34);
+    cueGlow.addColorStop(0, 'rgba(255,226,150,0.55)');
+    cueGlow.addColorStop(1, 'rgba(255,226,150,0)');
+    ctx.fillStyle = cueGlow;
+    ctx.fillRect(720, 90, 76, 76);
+    ctx.fillStyle = '#ffe9b0';
+    ctx.beginPath(); ctx.ellipse(758, 128, 6, 3.6, -0.5, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(752, 124, 4.2, 2.4, -0.5, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(764, 124, 4.2, 2.4, -0.5, 0, Math.PI * 2); ctx.fill();
+  }
+
   // Moths circle the lamp either way — it is the Mothlight, after all.
   ctx.fillStyle = state.beaconLit ? '#ffe9b0' : '#c8cede';
   for (let i = 0; i < 3; i++) {
@@ -476,13 +501,120 @@ function paintForeground(ctx) {
 }
 
 export function paintScene(ctx, state, t) {
-  paintRoom(ctx);
+  paintRoom(ctx, state);
   paintWindow(ctx, t);
   paintFlowerpot(ctx, state, t);
   paintShelfAndOilCan(ctx, state);
+  // Cover frame only: the shelf's books and jar step back under the same
+  // wall-colour wash as the chart (the oil can prop at x 958+ is untouched).
+  if (state.shotMode === 'start') {
+    ctx.fillStyle = 'rgba(47,55,76,0.24)';
+    ctx.fillRect(838, 104, 100, 64);
+  }
   paintGears(ctx, state, t);
   paintLamp(ctx, state, t);
   paintHatch(ctx, state);
   paintAtmosphere(ctx, state, t);
   paintForeground(ctx);
+}
+
+// ---- the v3 colour script and grain pass ---------------------------------
+// paintGrade and paintGrain are called by main.js after the scene and the
+// characters, before any UI, so the dialogue bar, inventory and hotspot
+// chips always stay crisp and ungraded on top of the picture.
+
+// One flat wash over the scene area in a composite mode.
+function gradeWash(ctx, mode, color, alpha) {
+  ctx.save();
+  ctx.globalCompositeOperation = mode;
+  ctx.globalAlpha = alpha;
+  ctx.fillStyle = color;
+  ctx.fillRect(0, 0, 1280, SCENE_BOTTOM);
+  ctx.restore();
+}
+
+// A soft radial light pool (screen mode) centred at (x, y).
+function gradePool(ctx, x, y, r, rgb, alpha) {
+  const g = ctx.createRadialGradient(x, y, 4, x, y, r);
+  g.addColorStop(0, `rgba(${rgb},${alpha})`);
+  g.addColorStop(1, `rgba(${rgb},0)`);
+  ctx.save();
+  ctx.globalCompositeOperation = 'screen';
+  ctx.fillStyle = g;
+  ctx.fillRect(x - r, y - r, r * 2, r * 2);
+  ctx.restore();
+}
+
+// The dusk progression across the four staged frames: warm amber clarity
+// at the start, a cooler room with a warm lantern pool for the talk, cool
+// deepened walls with warm pools on Wren's key hand and the hatch for the
+// payoff, and a deep indigo-violet base cut by the beam for the victory.
+// In live play the same grades map to progress at reduced strength:
+// start while exploring, talk while Biscuit speaks, payoff once the hatch
+// is open, victory once the beacon is lit.
+export function paintGrade(ctx, state) {
+  let mode = state.shotMode;
+  let strength = 1;
+  if (!mode) {
+    if (state.beaconLit) { mode = 'victory'; strength = 0.8; }
+    else if (state.hatchOpen) { mode = 'payoff'; strength = 0.55; }
+    else if (state.speaker === 'Biscuit') { mode = 'talk'; strength = 0.55; }
+    else { mode = 'start'; strength = 0.4; }
+  }
+  if (mode === 'start') {
+    gradeWash(ctx, 'multiply', '#f4bd72', 0.12 * strength);
+    gradePool(ctx, 270, 190, 400, '255,190,110', 0.17 * strength);
+    gradePool(ctx, 640, 196, 240, '255,205,120', 0.08 * strength);
+  } else if (mode === 'talk') {
+    gradeWash(ctx, 'multiply', '#93a9c8', 0.15 * strength);
+    gradePool(ctx, 1068, 70, 210, '255,205,120', 0.24 * strength);
+    gradePool(ctx, 1150, 280, 150, '255,190,110', 0.10 * strength);
+  } else if (mode === 'payoff') {
+    gradeWash(ctx, 'multiply', '#7486ad', 0.19 * strength);
+    gradeWash(ctx, 'multiply', '#46536e', 0.08 * strength);
+    // Warm pools on Wren's outstretched key hand and on the open hatch.
+    gradePool(ctx, 432, 384, 130, '255,205,120', 0.26 * strength);
+    gradePool(ctx, 990, 500, 180, '255,200,115', 0.27 * strength);
+  } else if (mode === 'victory') {
+    gradeWash(ctx, 'multiply', '#4b3f7d', 0.22 * strength);
+    gradeWash(ctx, 'multiply', '#2c2a55', 0.10 * strength);
+    gradePool(ctx, 640, 196, 340, '255,220,140', 0.20 * strength);
+  }
+}
+
+// The grain tile: generated exactly once, a 128px tileable canvas of
+// seeded speckle and short brush flecks, then composited as a pattern at
+// very low alpha so the flat fills read as hand-painted.
+let grainTile = null;
+function makeGrainTile() {
+  const tile = document.createElement('canvas');
+  tile.width = 128; tile.height = 128;
+  const g = tile.getContext('2d');
+  let seed = 20261206;
+  const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+  for (let i = 0; i < 2600; i++) {
+    const v = rnd();
+    g.fillStyle = v > 0.5 ? 'rgba(255,244,220,0.5)' : 'rgba(8,10,18,0.5)';
+    g.fillRect(Math.floor(rnd() * 128), Math.floor(rnd() * 128), 1.4, 1.4);
+  }
+  g.lineWidth = 1;
+  for (let i = 0; i < 130; i++) {
+    const x = rnd() * 128, y = rnd() * 128, a = rnd() * Math.PI;
+    g.strokeStyle = rnd() > 0.5 ? 'rgba(255,244,220,0.28)' : 'rgba(8,10,18,0.28)';
+    g.beginPath();
+    g.moveTo(x, y);
+    g.lineTo(x + Math.cos(a) * 5, y + Math.sin(a) * 5);
+    g.stroke();
+  }
+  return tile;
+}
+
+export function paintGrain(ctx) {
+  if (!grainTile) grainTile = makeGrainTile();
+  ctx.save();
+  ctx.globalAlpha = 0.05;
+  ctx.globalCompositeOperation = 'overlay';
+  ctx.fillStyle = ctx.createPattern(grainTile, 'repeat');
+  ctx.fillRect(0, 0, 1280, SCENE_BOTTOM);
+  ctx.restore();
 }

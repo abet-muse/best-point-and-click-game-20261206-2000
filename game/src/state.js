@@ -42,6 +42,11 @@ export function createGameState() {
     // (curious tilt toward Biscuit), 'payoff' (leaning in, arm extended,
     // holding the key), 'victory' (arm raised, open-mouth wonder).
     wrenPose: 'idle',
+    // The staged screenshot mode ('start' | 'talk' | 'payoff' | 'victory')
+    // when this state was built for a screenshot, else null. The colour
+    // grade, the cover-frame treatment and the camera all key off it; live
+    // play leaves it null and the grade maps to game progress instead.
+    shotMode: null,
   };
 }
 

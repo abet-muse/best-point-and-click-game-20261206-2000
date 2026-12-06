@@ -56,6 +56,17 @@ export function paintWren(ctx, x, t, state) {
   ctx.beginPath(); ctx.moveTo(cx + 38, ground - 194); ctx.lineTo(cx + 51, ground - 60); ctx.stroke();
   ctx.strokeStyle = 'rgba(255,236,180,0.35)'; ctx.lineWidth = 1.6;
   ctx.beginPath(); ctx.moveTo(cx + 34, ground - 190); ctx.lineTo(cx + 46, ground - 66); ctx.stroke();
+  // Cover frame only: a richer ink-and-rim pass — a dark ink line down her
+  // back and a brighter, wider rim down her room-facing edge — so she
+  // lifts clean off the quieted wall behind her.
+  if (state.shotMode === 'start') {
+    ctx.strokeStyle = 'rgba(24,16,10,0.55)'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(cx - 34, ground - 194); ctx.lineTo(cx - 47, ground - 62); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,222,150,0.95)'; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.moveTo(cx + 38, ground - 194); ctx.lineTo(cx + 51, ground - 60); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,240,200,0.8)'; ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.moveTo(cx + 30, ground - 188); ctx.lineTo(cx + 43, ground - 68); ctx.stroke();
+  }
   ctx.fillStyle = '#7a4a1f';
   ctx.fillRect(cx - 42, ground - 128, 90, 12);
   ctx.fillStyle = '#ffd76e';
@@ -141,6 +152,11 @@ export function paintWren(ctx, x, t, state) {
   ctx.translate(-(cx + 2), -(ground - 204));
   ctx.fillStyle = '#8a4a2b';
   ctx.beginPath(); ctx.arc(cx + 2, hy - 14, 34, 0, Math.PI * 2); ctx.fill(); // hair mass
+  if (state.shotMode === 'start') {
+    // Cover frame: a warm rim arc on the hair's room-facing side.
+    ctx.strokeStyle = 'rgba(255,214,130,0.85)'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(cx + 2, hy - 14, 33, -0.9, 0.7); ctx.stroke();
+  }
   ctx.fillStyle = '#f2b183';
   ctx.beginPath(); ctx.arc(cx + 6, hy, 27, 0, Math.PI * 2); ctx.fill();      // face
   ctx.fillStyle = '#8a4a2b';
@@ -204,6 +220,11 @@ export function paintBiscuit(ctx, t, state) {
   // Wing flutter while he talks: a fast small rotation, frozen mid-flutter
   // at the staged render time.
   const flutter = talking ? Math.sin(t / 110) * 0.22 - 0.08 : 0;
+  // Story beats: with the hatch open he leans in, crest up, eye wide, as if
+  // he has just spotted the key; with the beacon lit he flares both wings
+  // in celebration, catching the beam.
+  const celebrate = state.beaconLit;
+  const alert = !celebrate && state.hatchOpen;
 
   // Soft contact shadow pooling under the stand.
   ctx.fillStyle = 'rgba(0,0,0,0.32)';
@@ -217,7 +238,7 @@ export function paintBiscuit(ctx, t, state) {
   roundRect(ctx, perchX + 30, perchY + 6, 26, 16, 4); ctx.fill();
 
   ctx.save();
-  ctx.translate(perchX, perchY - 58 + bob);
+  ctx.translate(perchX + (alert ? -7 : 0), perchY - 58 + bob + (alert ? 2 : 0));
   // Tail feathers, long and blue, behind the perch.
   ctx.fillStyle = '#2e6fb0';
   ctx.beginPath();
@@ -232,28 +253,51 @@ export function paintBiscuit(ctx, t, state) {
   ctx.fillStyle = body;
   ctx.beginPath(); ctx.ellipse(0, 6, 27, 40, 0, 0, Math.PI * 2); ctx.fill();
   // Wing: deep blue with a yellow shoulder flash; it flutters while he talks.
+  if (celebrate) {
+    // The far wing, flared up behind the body and rimmed by the beam.
+    ctx.save();
+    ctx.translate(10, -16); ctx.rotate(2.15);
+    ctx.fillStyle = '#27548f';
+    ctx.beginPath(); ctx.ellipse(0, 14, 13, 26, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,220,140,0.75)'; ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.ellipse(0, 14, 13, 26, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+  }
   ctx.save();
-  ctx.translate(-2, -14); ctx.rotate(0.25 + flutter); ctx.translate(2, 14);
+  ctx.translate(-2, -14); ctx.rotate(celebrate ? -1.02 : 0.25 + flutter); ctx.translate(2, 14);
   ctx.fillStyle = '#27548f';
   ctx.beginPath(); ctx.ellipse(-8, 12, 15, 27, 0, 0, Math.PI * 2); ctx.fill();
+  if (celebrate) {
+    // A warm beam-catch along the flared wing's leading edge.
+    ctx.strokeStyle = 'rgba(255,220,140,0.85)'; ctx.lineWidth = 2.6;
+    ctx.beginPath(); ctx.ellipse(-8, 12, 15, 27, 0, -2.4, -0.7); ctx.stroke();
+  }
   ctx.fillStyle = '#f6c945';
   ctx.beginPath(); ctx.ellipse(-14, -8, 8, 12, 0, 0, Math.PI * 2); ctx.fill();
   ctx.restore();
   // Head and crest: in the dialogue state his head tilts, bright and pleased
   // with himself; otherwise it sits level.
   ctx.save();
-  ctx.translate(6, -30); ctx.rotate(talking ? -0.27 : 0); ctx.translate(-6, 30);
+  ctx.translate(6, -30); ctx.rotate(talking ? -0.27 : alert ? -0.18 : celebrate ? -0.1 : 0); ctx.translate(-6, 30);
   ctx.fillStyle = '#e2483d';
   ctx.beginPath(); ctx.arc(6, -38, 21, 0, Math.PI * 2); ctx.fill();
   ctx.strokeStyle = '#e2483d'; ctx.lineWidth = 5; ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.moveTo(-2, -56); ctx.quadraticCurveTo(-8, -72, -18, -74); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(6, -58); ctx.quadraticCurveTo(6, -74, -2, -80); ctx.stroke();
+  if (alert || celebrate) {
+    // Crest up: longer, higher feathers, plus a third spike between them.
+    ctx.beginPath(); ctx.moveTo(-2, -56); ctx.quadraticCurveTo(-10, -78, -22, -82); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(6, -58); ctx.quadraticCurveTo(8, -80, -2, -90); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(2, -58); ctx.quadraticCurveTo(-2, -76, -12, -86); ctx.stroke();
+  } else {
+    ctx.beginPath(); ctx.moveTo(-2, -56); ctx.quadraticCurveTo(-8, -72, -18, -74); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(6, -58); ctx.quadraticCurveTo(6, -74, -2, -80); ctx.stroke();
+  }
   ctx.lineCap = 'butt';
-  // White face patch, eye, and the great curved beak.
+  // White face patch, eye, and the great curved beak. In the alert beat the
+  // patch stretches and the eye opens wider — he has spotted the key.
   ctx.fillStyle = '#f7ead9';
-  ctx.beginPath(); ctx.ellipse(14, -38, 11, 13, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(14, -38, alert ? 12.5 : 11, alert ? 14.5 : 13, 0, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = '#221a14';
-  ctx.beginPath(); ctx.arc(13, -42, 3.6, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(13, -42, alert ? 4.7 : 3.6, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = '#fff';
   ctx.beginPath(); ctx.arc(14.4, -43.4, 1.2, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = '#f2c14e';

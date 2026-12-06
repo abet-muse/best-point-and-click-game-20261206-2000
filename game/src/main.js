@@ -5,7 +5,7 @@
 // every screenshot shows the complete game at once.
 
 import { createGameState, elapsedMs, formatClock, ITEM_KEY, ITEM_OIL } from './state.js';
-import { paintScene } from './scene.js';
+import { paintScene, paintGrade, paintGrain } from './scene.js';
 import { paintWren, paintBiscuit } from './characters.js';
 import { HOTSPOTS, hotspotAt, interact, examineRoom } from './hotspots.js';
 import {
@@ -35,6 +35,7 @@ let hoveredSlot = null;
 let lastDialogue = '';
 
 function applyStagedState(mode) {
+  state.shotMode = mode;
   // Every staged frame shows both inventory items, whatever the moment. The
   // items are placed in the strip directly, without the pickup flags, so the
   // room still shows its props (the oil can on its shelf, the key's glint in
@@ -141,12 +142,27 @@ function frame(now) {
     if (Math.abs(dx) > 1) state.wrenX += dx * 0.08;
     else state.wrenX = state.wrenTargetX;
   }
+  // Camera variety for the staged talk/payoff frames only: the whole
+  // picture — scene, characters, grade, grain, hotspot outlines and chips,
+  // speech bubble and effects — is scaled together by 1.04 about the scene
+  // centre, so every marker stays registered with its prop. The dialogue
+  // bar, inventory and victory panel are painted unscaled afterwards.
+  const useCamera = staged && (shotMode === 'talk' || shotMode === 'payoff');
+  if (useCamera) {
+    ctx.save();
+    ctx.translate(640, 274);
+    ctx.scale(1.04, 1.04);
+    ctx.translate(-640, -274);
+  }
   paintScene(ctx, state, t);
   paintWren(ctx, state.wrenX, t, state);
   paintBiscuit(ctx, t, state);
+  paintGrade(ctx, state);
+  paintGrain(ctx);
   paintHotspotMarkers(ctx, state, HOTSPOTS, hoveredHotspot, t);
   paintSpeechBubble(ctx, state, t);
   paintEffects(ctx, state, staged ? STAGED_T + 500 : now);
+  if (useCamera) ctx.restore();
   paintDialogueBar(ctx, state);
   paintInventory(ctx, state, hoveredSlot);
   paintVictoryPanel(ctx, state, formatClock(elapsedMs(state, now)));
