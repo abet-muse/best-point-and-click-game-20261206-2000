@@ -39,6 +39,7 @@ function sparkle(state, hotspot, kind, now) {
 // Biscuit's lines change with what Wren has already done: he is an NPC who
 // remembers, and his hint is the key the whole chain hangs on.
 function talkToBiscuit(state) {
+  state.wrenPose = 'talk';
   state.biscuitChats += 1;
   if (!state.talkedToBiscuit) {
     state.talkedToBiscuit = true;
@@ -81,6 +82,7 @@ function useHatch(state, hotspot, now) {
     say(state, 'Wren', 'The hatch stands open: spare wicks, lamp oil and one very surprised spider below.');
   } else if (state.selectedItem === ITEM_KEY) {
     state.hatchOpen = true;
+    state.wrenPose = 'payoff';
     state.selectedItem = null;
     sparkle(state, hotspot, 'flash', now);
     say(state, 'Wren', 'The rusted latch gives way. The hatch creaks open on the lamp-room stores below!');
@@ -96,6 +98,7 @@ function useGears(state, hotspot, now) {
     say(state, 'Wren', 'The gears turn smooth and silent now, shining with fresh oil.');
   } else if (state.selectedItem === ITEM_OIL) {
     state.gearsOiled = true;
+    state.wrenPose = 'payoff';
     state.selectedItem = null;
     sparkle(state, hotspot, 'sparkle', now);
     say(state, 'Wren', 'Oil on the gears — they sigh, loosen, and begin to turn. The lamp can breathe again.');
@@ -117,6 +120,7 @@ function useLamp(state, hotspot, now) {
     say(state, 'Wren', 'I heave the crank — the dry gears shriek and refuse. They need oil before this lamp will turn.');
   } else {
     state.beaconLit = true;
+    state.wrenPose = 'victory';
     sparkle(state, hotspot, 'flash', now);
     say(state, 'Wren', 'The wick catches — the great lamp blazes to life and throws its beam across the harbor!');
   }
@@ -125,6 +129,7 @@ function useLamp(state, hotspot, now) {
 // One click on one hotspot. Returns true when the click landed on a hotspot.
 export function interact(state, hotspot, now) {
   if (!hotspot) return false;
+  state.wrenPose = state.beaconLit ? 'victory' : 'idle';
   state.wrenTargetX = hotspot.walkTo;
   switch (hotspot.id) {
     case 'parrot': talkToBiscuit(state); break;
