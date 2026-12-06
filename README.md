@@ -30,6 +30,26 @@ Biscuit's lines change as the story moves — he remembers what you have done.
 Finishing the game shows a scorecard (puzzles solved, items used, time)
 with a Play Again button.
 
+## How it is built
+
+Plain ES modules under `game/src/`, no build step and no dependencies:
+
+- `state.js` — one plain state object: puzzle flags, inventory, dialogue.
+- `hotspots.js` — the six hotspots, the chain rules behind them, Biscuit's
+  memory of earlier chats, and a hint line for every wrong-item click.
+- `scene.js` — the painted lamp room and harbor, plus the per-beat colour
+  grades and the scene-only grain pass.
+- `characters.js` — Wren (four poses) and Biscuit (bob, flutter, alert and
+  celebration beats), drawn entirely in canvas code.
+- `ui.js` — hotspot markers and name chips, the speech bubble, dialogue bar,
+  inventory strip, effects and the victory scorecard.
+- `main.js` — canvas boot, mouse/keyboard input, the render loop, and the
+  staged screenshot states.
+
+The six-step chain: **talk** to Biscuit → **take the key** from the
+flowerpot → **take the oil can** → **unlock the hatch** with the key →
+**oil the gears** with the can → **light the great lamp**.
+
 ## Layout
 
 - `main.ts` — the hand-in program (Node 22, standard library only): copies
