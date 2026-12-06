@@ -38,6 +38,10 @@ export function createGameState() {
     // Wren's standing position; she walks toward a hotspot when it is used.
     wrenX: 300,
     wrenTargetX: 300,
+    // Wren's pose, mapped to game state: 'idle' (attentive/ready), 'talk'
+    // (curious tilt toward Biscuit), 'payoff' (leaning in, arm extended,
+    // holding the key), 'victory' (arm raised, open-mouth wonder).
+    wrenPose: 'idle',
   };
 }
 
