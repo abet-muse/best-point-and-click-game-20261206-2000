@@ -106,6 +106,38 @@ function paintRoom(ctx) {
   ctx.fillStyle = 'rgba(0,0,0,0.18)';
   ctx.fillRect(0, 16, 1280, 5);
 
+  // Low-contrast wall dressing: faint masonry seams and wood panel lines
+  // that give the dark wall grain without competing with the hotspots.
+  ctx.strokeStyle = 'rgba(255,255,255,0.045)'; ctx.lineWidth = 1.4;
+  for (const y of [92, 168, 244, 320, 396]) {
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(516, y); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(534, y); ctx.lineTo(1232, y); ctx.stroke();
+  }
+  ctx.strokeStyle = 'rgba(0,0,0,0.13)';
+  for (const x of [176, 352, 660, 880, 1100]) {
+    ctx.beginPath(); ctx.moveTo(x, 20); ctx.lineTo(x, 452); ctx.stroke();
+  }
+  ctx.strokeStyle = 'rgba(255,255,255,0.03)';
+  for (const x of [178, 354, 662, 882, 1102]) {
+    ctx.beginPath(); ctx.moveTo(x, 20); ctx.lineTo(x, 452); ctx.stroke();
+  }
+
+  // A hanging lantern on the right wall, clear of every hotspot and chip:
+  // a short chain from the beam, a dark cage, a small warm glow.
+  ctx.strokeStyle = '#1e222e'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(1068, 16); ctx.lineTo(1068, 44); ctx.stroke();
+  ctx.fillStyle = '#2c3140';
+  roundRect(ctx, 1054, 44, 28, 38, 5); ctx.fill();
+  ctx.strokeStyle = '#171a24'; ctx.lineWidth = 2;
+  roundRect(ctx, 1054, 44, 28, 38, 5); ctx.stroke();
+  const lanternGlow = ctx.createRadialGradient(1068, 63, 2, 1068, 63, 17);
+  lanternGlow.addColorStop(0, 'rgba(255,226,150,0.95)');
+  lanternGlow.addColorStop(1, 'rgba(240,154,62,0.12)');
+  ctx.fillStyle = lanternGlow;
+  ctx.beginPath(); ctx.arc(1068, 63, 13, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = 'rgba(0,0,0,0.28)';
+  ctx.beginPath(); ctx.ellipse(1068, 92, 20, 4, 0, 0, Math.PI * 2); ctx.fill();
+
   // Floorboards running away in perspective strokes.
   const floor = ctx.createLinearGradient(0, FLOOR_Y, 0, SCENE_BOTTOM);
   floor.addColorStop(0, '#5d4630');
@@ -165,6 +197,8 @@ function paintWindow(ctx, t) {
 // The flowerpot on the sill: terracotta, a moth orchid, and — once Biscuit has
 // told — a brass glint among the leaves where the key hides.
 function paintFlowerpot(ctx, state, t) {
+  ctx.fillStyle = 'rgba(0,0,0,0.30)';
+  ctx.beginPath(); ctx.ellipse(160, 348, 52, 6, 0, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = '#a34d2c';
   ctx.beginPath();
   ctx.moveTo(118, 306); ctx.lineTo(202, 306); ctx.lineTo(192, 344); ctx.lineTo(128, 344); ctx.closePath(); ctx.fill();
@@ -205,8 +239,14 @@ function paintShelfAndOilCan(ctx, state) {
   ctx.fillStyle = '#3a2d22';
   ctx.beginPath(); ctx.moveTo(852, 168); ctx.lineTo(868, 168); ctx.lineTo(860, 190); ctx.closePath(); ctx.fill();
   ctx.beginPath(); ctx.moveTo(998, 168); ctx.lineTo(1014, 168); ctx.lineTo(1006, 190); ctx.closePath(); ctx.fill();
-  // A jar and a spare wick box keep the shelf company; the oil can stands at
-  // the shelf's right end, clear of the wall chart, so it reads at a glance.
+  // Books, a jar and a spare wick box keep the shelf company; the oil can
+  // stands at the shelf's right end, clear of the wall chart, so it reads
+  // at a glance. Three quiet book spines lean at the shelf's left end.
+  ctx.fillStyle = '#5d3a44'; ctx.fillRect(842, 122, 13, 34);
+  ctx.fillStyle = '#39506b'; ctx.fillRect(857, 118, 13, 38);
+  ctx.fillStyle = '#6b5a33'; ctx.fillRect(872, 124, 12, 32);
+  ctx.fillStyle = 'rgba(255,235,190,0.5)';
+  ctx.fillRect(842, 128, 13, 2); ctx.fillRect(857, 124, 13, 2); ctx.fillRect(872, 130, 12, 2);
   ctx.fillStyle = '#6d87a0';
   roundRect(ctx, 896, 116, 34, 40, 6); ctx.fill();
   ctx.fillStyle = '#8fa9c0';
@@ -241,6 +281,13 @@ function paintGear(ctx, cx, cy, r, teeth, angle, brass) {
     ctx.restore();
   }
   ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
+  // Three dark spokes, so a turned gear visibly reads as turned.
+  ctx.strokeStyle = 'rgba(30,26,16,0.55)'; ctx.lineWidth = 3.4;
+  for (let s = 0; s < 3; s++) {
+    ctx.save(); ctx.rotate((s / 3) * Math.PI * 2);
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(r * 0.92, 0); ctx.stroke();
+    ctx.restore();
+  }
   ctx.fillStyle = '#2c3247';
   ctx.beginPath(); ctx.arc(0, 0, r * 0.45, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = brass;
@@ -250,6 +297,8 @@ function paintGear(ctx, cx, cy, r, teeth, angle, brass) {
 
 // The lamp pedestal and its gear train; oil sheen once the gears are oiled.
 function paintGears(ctx, state, t) {
+  ctx.fillStyle = 'rgba(0,0,0,0.30)';
+  ctx.beginPath(); ctx.ellipse(640, 482, 108, 8, 0, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = '#333a4e';
   roundRect(ctx, 540, 384, 200, 92, 8); ctx.fill();
   ctx.strokeStyle = '#1e2331'; ctx.lineWidth = 3;
@@ -276,18 +325,27 @@ function paintLamp(ctx, state, t) {
   if (state.beaconLit) {
     const beamAngle = -0.32 + Math.sin(t / 2600) * 0.5;
     const grad = ctx.createRadialGradient(640, 196, 10, 640, 196, 560);
-    grad.addColorStop(0, 'rgba(255,224,150,0.5)');
+    grad.addColorStop(0, 'rgba(255,224,150,0.55)');
+    grad.addColorStop(0.45, 'rgba(255,205,110,0.22)');
     grad.addColorStop(1, 'rgba(255,224,150,0)');
     ctx.fillStyle = grad;
     ctx.fillRect(60, 0, 1220, SCENE_BOTTOM);
+    // A three-layer volumetric beam: a broad soft cone, a mid cone, and a
+    // bright narrow core, each fading in several stops along its length.
     ctx.save();
     ctx.translate(640, 196); ctx.rotate(beamAngle);
-    const beam = ctx.createLinearGradient(0, 0, 620, 0);
-    beam.addColorStop(0, 'rgba(255,232,170,0.75)');
-    beam.addColorStop(1, 'rgba(255,232,170,0)');
-    ctx.fillStyle = beam;
-    ctx.beginPath();
-    ctx.moveTo(0, 0); ctx.lineTo(620, -86); ctx.lineTo(620, 86); ctx.closePath(); ctx.fill();
+    const layers = [
+      { half: 118, stops: [[0, 0.30], [0.4, 0.16], [1, 0]] },
+      { half: 86, stops: [[0, 0.55], [0.45, 0.28], [1, 0]] },
+      { half: 40, stops: [[0, 0.85], [0.5, 0.42], [1, 0]] },
+    ];
+    for (const layer of layers) {
+      const beam = ctx.createLinearGradient(0, 0, 640, 0);
+      for (const [at, a] of layer.stops) beam.addColorStop(at, `rgba(255,232,170,${a})`);
+      ctx.fillStyle = beam;
+      ctx.beginPath();
+      ctx.moveTo(0, 0); ctx.lineTo(640, -layer.half); ctx.lineTo(640, layer.half); ctx.closePath(); ctx.fill();
+    }
     ctx.restore();
   }
 
@@ -339,6 +397,8 @@ function paintLamp(ctx, state, t) {
 // The rusty floor hatch: shut with a ring handle, or swung open on its hinge
 // with a warm dark below and the glint of the lamp-room stores.
 function paintHatch(ctx, state) {
+  ctx.fillStyle = 'rgba(0,0,0,0.28)';
+  ctx.beginPath(); ctx.ellipse(990, 536, 104, 7, 0, 0, Math.PI * 2); ctx.fill();
   ctx.save();
   ctx.translate(990, 502);
   // The pit, visible once open.
@@ -380,6 +440,41 @@ function paintHatch(ctx, state) {
 // Everything in the room, back to front. Characters are drawn by main.js
 // between the room and the hatch so Wren stands in front of the window but
 // the hatch stays readable at her feet level on the right.
+// Floating dust motes drifting in the room's light, and the dusk falloff
+// that darkens the room's edges so its centre holds the eye.
+function paintAtmosphere(ctx, state, t) {
+  ctx.fillStyle = 'rgba(255,238,200,0.5)';
+  for (let i = 0; i < 14; i++) {
+    const mx = 120 + ((i * 173) % 1040) + Math.sin(t / 1900 + i * 1.9) * 12;
+    const my = 70 + ((i * 97) % 380) + Math.cos(t / 2400 + i * 2.6) * 9;
+    const r = 1.1 + (i % 3) * 0.55;
+    ctx.globalAlpha = state.beaconLit ? 0.75 : 0.4;
+    ctx.beginPath(); ctx.arc(mx, my, r, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  const vig = ctx.createRadialGradient(640, 250, 260, 640, 270, 820);
+  vig.addColorStop(0, 'rgba(5,8,18,0)');
+  vig.addColorStop(0.72, 'rgba(5,8,18,0.14)');
+  vig.addColorStop(1, 'rgba(5,8,18,0.40)');
+  ctx.fillStyle = vig;
+  ctx.fillRect(0, 0, 1280, SCENE_BOTTOM);
+}
+
+// One quiet foreground frame: a dark railing post and rope sagging across
+// the bottom-right corner. It sits on bare floor, over no hotspot, chip,
+// character or prop.
+function paintForeground(ctx) {
+  ctx.strokeStyle = 'rgba(10,10,14,0.88)'; ctx.lineWidth = 11; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(1196, 548); ctx.quadraticCurveTo(1236, 512, 1280, 500); ctx.stroke();
+  ctx.lineWidth = 6;
+  ctx.beginPath(); ctx.moveTo(1212, 548); ctx.quadraticCurveTo(1244, 524, 1280, 516); ctx.stroke();
+  ctx.lineCap = 'butt';
+  ctx.fillStyle = 'rgba(12,12,17,0.92)';
+  ctx.fillRect(1262, 452, 18, 96);
+  ctx.fillStyle = 'rgba(30,28,26,0.9)';
+  ctx.beginPath(); ctx.arc(1271, 452, 11, 0, Math.PI * 2); ctx.fill();
+}
+
 export function paintScene(ctx, state, t) {
   paintRoom(ctx);
   paintWindow(ctx, t);
@@ -388,4 +483,6 @@ export function paintScene(ctx, state, t) {
   paintGears(ctx, state, t);
   paintLamp(ctx, state, t);
   paintHatch(ctx, state);
+  paintAtmosphere(ctx, state, t);
+  paintForeground(ctx);
 }
